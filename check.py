@@ -74,6 +74,10 @@ if __name__ == "__main__":
             entry for entry in saved
             if datetime.fromisoformat(entry["checked_at"]).timestamp() >= cutoff
         ][-168:]
-    payload = json.dumps({"stations": results, "history": history}, ensure_ascii=False) + "\n"
-    Path("site/status.json").write_text(payload, encoding="utf-8")
+    Path("site/status.json").write_text(
+        json.dumps({"stations": results}, ensure_ascii=False) + "\n", encoding="utf-8",
+    )
+    Path("measurement-history.json").write_text(
+        json.dumps({"history": history}, ensure_ascii=False) + "\n", encoding="utf-8",
+    )
     print(json.dumps(results, ensure_ascii=False))

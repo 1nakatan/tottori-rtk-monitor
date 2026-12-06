@@ -4,6 +4,7 @@ on:
   schedule:
     - cron: '17 * * * *'
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -20,14 +21,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Load published measurement history
-        run: curl --fail --silent --show-error --retry 3 --max-time 20 "$SITE/status.json?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" -o previous-status.json
+      - name: Load previous measurement history
         env:
+          GH_TOKEN: ${{ github.token }}
           SITE: https://1nakatan.github.io/tottori-rtk-monitor
+        run: |
+          artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            --jq '[.artifacts[] | select((.name | startswith("measurement-history-")) and (.expired | not))] | sort_by(.created_at) | last | .id // empty')
+          if [[ -n "$artifact" ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > history.zip
+            unzip -p history.zip measurement-history.json > previous-status.json
+          else
+            # Migrate the history previously published with the latest results.
+            curl --fail --silent --show-error --retry 3 --max-time 20 \
+              "$SITE/status.json?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" -o previous-status.json
+          fi
       - name: Check live Ntrip stream
         run: python3 check.py
       - name: Render status into HTML
         run: python3 render_status.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: measurement-history-${{ github.run_id }}-${{ github.run_attempt }}
+          path: measurement-history.json
+          retention-days: 8
+          if-no-files-found: error
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

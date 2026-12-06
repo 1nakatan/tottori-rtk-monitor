@@ -51,7 +51,6 @@ def render_details(station, result, history, checked):
         </table>
       </div>
       </details>
-      <p><a href="./status.json">衛星・信号別の全履歴（JSON）</a></p>
     </details>'''
 
 
@@ -83,7 +82,7 @@ def render(site):
     stations = json.loads((site / "stations.json").read_text(encoding="utf-8"))
     payload = json.loads((site / "status.json").read_text(encoding="utf-8"))
     results = payload["stations"]
-    history = payload.get("history", {})
+    history = json.loads(Path("measurement-history.json").read_text(encoding="utf-8"))["history"]
     now = datetime.now(timezone.utc)
     cards = []
     healthy = 0
