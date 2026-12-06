@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from receive_ttru import frames
+from rtcm_details import MSM7, describe
 
 
 def check(station):
@@ -40,13 +41,14 @@ def check(station):
         return {"status": "failed", "detail": f"Ntrip配信を開始できませんでした（{response}）"}
     valid = list(frames(data))
     counts = Counter((frame[3] << 4) | (frame[4] >> 4) for frame in valid)
-    observations = {1077, 1087, 1097, 1127}.intersection(counts)
+    observations = MSM7.keys() & counts.keys()
     return {
         "status": "healthy" if observations else "failed",
         "detail": "観測データを確認" if observations else "有効な観測データを確認できませんでした",
         "frames": len(valid),
         "bytes": sum(map(len, valid)),
         "types": sorted(counts),
+        **describe(valid),
     }
 
 
@@ -63,6 +65,15 @@ if __name__ == "__main__":
     stations = json.loads(Path("site/stations.json").read_text(encoding="utf-8"))
     with ThreadPoolExecutor(max_workers=len(stations)) as pool:
         results = {station["id"]: result for station, result in zip(stations, pool.map(check_with_retry, stations))}
-    payload = json.dumps({"stations": results}, ensure_ascii=False) + "\n"
+    previous = json.loads(Path("previous-status.json").read_text(encoding="utf-8"))
+    cutoff = datetime.now(timezone.utc).timestamp() - 7 * 86400
+    history = {}
+    for station_id, result in results.items():
+        saved = previous.get("history", {}).get(station_id, []) + [result]
+        history[station_id] = [
+            entry for entry in saved
+            if datetime.fromisoformat(entry["checked_at"]).timestamp() >= cutoff
+        ][-168:]
+    payload = json.dumps({"stations": results, "history": history}, ensure_ascii=False) + "\n"
     Path("site/status.json").write_text(payload, encoding="utf-8")
-    print(payload, end="")
+    print(json.dumps(results, ensure_ascii=False))

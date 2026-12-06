@@ -20,6 +20,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Load published measurement history
+        run: curl --fail --silent --show-error --retry 3 --max-time 20 "$SITE/status.json?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" -o previous-status.json
+        env:
+          SITE: https://1nakatan.github.io/tottori-rtk-monitor
       - name: Check live Ntrip stream
         run: python3 check.py
       - name: Render status into HTML
