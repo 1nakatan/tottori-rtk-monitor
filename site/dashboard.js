@@ -15,17 +15,8 @@ async function readJson(url) {
 }
 
 function stationCard(station) {
-  const card = document.createElement('article');
-  card.className = 'card';
-  card.tabIndex = -1;
-  card.innerHTML = '<div class="meta"><h3></h3><span class="badge"></span></div><p class="campus"></p><code></code><p class="detail"></p><dl><div><dt>最終確認</dt><dd class="time"></dd></div><div><dt>有効フレーム</dt><dd class="frames"></dd></div><div><dt>RTCMメッセージ番号</dt><dd class="types"></dd></div></dl><div class="links"><a class="source">配信案内</a><a class="location">地図で開く</a></div>';
+  const card = document.getElementById(station.id);
   const set = (selector, value) => card.querySelector(selector).textContent = value;
-  set('h3', station.name);
-  set('.campus', station.campus);
-  set('code', station.id);
-  card.querySelector('.source').href = station.source;
-  card.querySelector('.location').href = 'https://www.openstreetmap.org/?mlat=' + station.lat + '&mlon=' + station.lon + '#map=15/' + station.lat + '/' + station.lon;
-  document.querySelector('#stations').append(card);
   return {card, set};
 }
 
@@ -35,6 +26,7 @@ async function start() {
   const mapNote = document.querySelector('#map-note');
   let map;
   if (window.L) {
+    document.querySelector('#map').hidden = false;
     map = L.map('map', {scrollWheelZoom: false});
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -58,7 +50,8 @@ async function start() {
     try {
       data = (await readJson('./status.json')).stations;
     } catch {
-      // The first deployment may not have a status file yet.
+      summary.textContent = '最新データの取得に失敗（公開時の結果を表示）';
+      return;
     }
     let healthy = 0;
     for (const {card, set, station, marker} of cards) {
@@ -72,7 +65,8 @@ async function start() {
       set('.badge', label);
       card.querySelector('.badge').className = 'badge ' + tone;
       set('.detail', state === 'stale' ? '最終確認から2時間以上経過しました。' : result?.detail || '監視結果を取得できません。');
-      set('.time', Number.isFinite(checked) ? formatTime.format(checked) : '—');
+      set('.time', Number.isFinite(checked) ? formatTime.format(checked) + ' JST' : '—');
+      if (Number.isFinite(checked)) card.querySelector('.time').dateTime = result.checked_at;
       set('.frames', result?.frames != null ? result.frames + ' 件 / ' + result.bytes.toLocaleString('ja-JP') + ' B' : '—');
       set('.types', result?.types?.join(' · ') || '—');
       marker?.setStyle({color: '#102237', fillColor: color});

@@ -19,16 +19,17 @@
 <div class="dashboard">
   <section class="map-panel" aria-labelledby="map-title">
     <div class="panel-heading"><h2 id="map-title">基準局マップ</h2><span>鳥取・兵庫</span></div>
-    <div id="map" aria-label="鳥取大学と兵庫県立大学の基準局地図"></div>
+    <div id="map" hidden aria-label="鳥取大学と兵庫県立大学の基準局地図"></div>
+    <noscript><p>各基準局の位置は受信状況欄の座標と地図リンクで確認できます。</p></noscript>
     <p id="map-note" hidden>地図を表示できません。各局の「地図で開く」リンクから位置を確認できます。</p>
     <div class="key"><span class="ok">受信成功</span><span class="failed">受信未確認</span><span class="waiting">結果待ち・更新遅延</span></div>
   </section>
   <section class="station-panel" aria-labelledby="stations-title">
-    <div class="panel-heading"><h2 id="stations-title">受信状況</h2><span id="summary" role="status">読み込み中</span></div>
-    <div id="stations"></div>
+    <div class="panel-heading"><h2 id="stations-title">受信状況</h2><span id="summary" role="status"><!-- SUMMARY --></span></div>
+    <div id="stations"><!-- STATION CARDS --></div>
   </section>
 </div>
-<footer>GitHub Actionsから各局のRTCM3観測データを確認。最終確認から2時間を過ぎると更新遅延を表示します。</footer>
+<footer>GitHub Actionsから各局のRTCM3観測データを確認。各結果は最終確認から2時間を過ぎると更新遅延です。 <a href="./status.json">監視結果 JSON</a></footer>
 </main>
 </body>
 </html>
