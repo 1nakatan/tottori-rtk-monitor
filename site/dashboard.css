@@ -24,3 +24,20 @@ dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:.7rem 0}dt{font-siz
 .table-scroll th,.table-scroll td{text-align:left;padding:.45rem .65rem;border-top:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
 .table-scroll th{position:sticky;top:0;background:var(--panel)}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.chart{margin:12px 0;background:#101e2c;border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
+.chart figcaption{font-size:.88rem;font-weight:650;color:var(--text)}
+.signal-scroll{max-height:300px;overflow:auto;padding:0 6px 0 0}
+.signal-group h5{margin:8px 0 4px;color:var(--series)}
+.signal-group ul,.chart-legend{padding:0;margin:0;list-style:none}
+.signal-group li{display:grid;grid-template-columns:4.8rem minmax(0,1fr) 2.8rem;align-items:center;gap:6px;font: .75rem/1.6 ui-monospace,monospace}
+.signal-group li span:last-child{text-align:right}
+.signal-group meter{width:100%;height:.92rem;appearance:none}
+.signal-group meter::-webkit-meter-bar{background:#293a4c;border:0;border-radius:2px}
+.signal-group meter::-webkit-meter-optimum-value{background:var(--series);border-radius:2px}
+.signal-group meter::-moz-meter-bar{background:var(--series);border-radius:2px}
+.chart svg{display:block;width:100%;height:auto;margin-top:6px}
+.chart svg .grid{stroke:#3a4d60}
+.chart svg text{fill:var(--muted);font:10px system-ui,sans-serif}
+.chart svg path:not(.grid){fill:none;stroke-width:1.6}
+.chart-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.77rem}
+.chart-legend span{display:inline-block;width:.58rem;height:.58rem;border-radius:50%;margin-right:.35rem}
