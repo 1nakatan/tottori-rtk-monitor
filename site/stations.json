@@ -1,0 +1,4 @@
+[
+  {"id":"TTRU-RTCM3","name":"鳥取大学","campus":"湖山キャンパス · 鳥取市","host":"gnss.mp.tottori-u.ac.jp","port":80,"lat":35.51626651,"lon":134.17209955,"source":"https://sites.google.com/tottori-u.ac.jp/rtk-info"},
+  {"id":"UH-RTCM3","name":"兵庫県立大学","campus":"姫路工学キャンパス · 姫路市","host":"160.15.13.32","port":80,"lat":34.87671383,"lon":134.649385996,"source":"https://www.eng.u-hyogo.ac.jp/mse/mse13/research_rtk.html"}
+]

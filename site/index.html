@@ -1,54 +1,34 @@
 <!doctype html>
 <html lang="ja">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>鳥取大学 RTK基準局の稼働状況</title>
-<style>
-:root{color-scheme:dark;font:16px/1.65 system-ui,sans-serif;color:#e6edf5;background:#101922}
-body{max-width:48rem;margin:4rem auto;padding:0 1.25rem} h1{line-height:1.25;font-size:clamp(1.8rem,5vw,2.65rem)}
-p,dt,footer{color:#afbfce} section{background:#16242f;border:1px solid #314453;border-radius:1rem;padding:1.5rem;margin:2rem 0}
-h2{margin:0;font-size:1.5rem} a{color:#a6d9fa} dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:1rem;margin-bottom:0} dd{margin:0;font-variant-numeric:tabular-nums}
-[data-state=healthy]{color:#8be8b8}[data-state=failed]{color:#ffb4ad}[data-state=stale]{color:#f8d887}
-</style>
+<title>RTK基準局モニター｜鳥取大学・兵庫県立大学</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="dashboard.css">
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script defer src="dashboard.js"></script>
+</head>
+<body>
 <main>
-<h1>鳥取大学 RTK基準局</h1>
-<p>湖山キャンパス · <code>TTRU-RTCM3</code></p>
-<section aria-live="polite">
-<h2 id="state">確認結果を読み込み中</h2>
-<p id="detail"></p>
-<dl>
-<div><dt>最終確認（日本時間）</dt><dd id="time">—</dd></div>
-<div><dt>有効フレーム</dt><dd id="frames">—</dd></div>
-<div><dt>RTCMメッセージ番号</dt><dd id="types">—</dd></div>
-</dl>
-</section>
-<footer>GitHub Actionsから原則1時間ごとに観測データを確認します。<br>
-<a href="https://sites.google.com/tottori-u.ac.jp/rtk-info">鳥取大学の配信案内</a></footer>
+<header class="masthead">
+  <div><span class="eyebrow"><span class="signal" aria-hidden="true">◉</span> GNSS / NTRIP</span>
+  <h1>RTK基準局モニター</h1><p>鳥取大学と兵庫県立大学の補正データ受信状況</p></div>
+  <div class="frequency">毎時チェック <span>・</span> 日本時間</div>
+</header>
+<div class="dashboard">
+  <section class="map-panel" aria-labelledby="map-title">
+    <div class="panel-heading"><h2 id="map-title">基準局マップ</h2><span>鳥取・兵庫</span></div>
+    <div id="map" aria-label="鳥取大学と兵庫県立大学の基準局地図"></div>
+    <p id="map-note" hidden>地図を表示できません。各局の「地図で開く」リンクから位置を確認できます。</p>
+    <div class="key"><span class="ok">受信成功</span><span class="failed">受信未確認</span><span class="waiting">結果待ち・更新遅延</span></div>
+  </section>
+  <section class="station-panel" aria-labelledby="stations-title">
+    <div class="panel-heading"><h2 id="stations-title">受信状況</h2><span id="summary" role="status">読み込み中</span></div>
+    <div id="stations"></div>
+  </section>
+</div>
+<footer>GitHub Actionsから各局のRTCM3観測データを確認。最終確認から2時間を過ぎると更新遅延を表示します。</footer>
 </main>
-<script>
-const put = (id, value) => document.getElementById(id).textContent = value;
-async function refresh() {
-  try {
-    const response = await fetch('./status.json', {cache:'no-store'});
-    if (!response.ok) throw Error(response.status);
-    const data = await response.json();
-    const checked = Date.parse(data.checked_at);
-    if (!Number.isFinite(checked)) throw Error('invalid timestamp');
-    const state = Date.now() - checked > 2 * 3600_000 ? 'stale' : data.status;
-    document.getElementById('state').dataset.state = state;
-    put('state', ({healthy:'観測データ受信中', failed:'GitHubから受信を確認できません', stale:'監視結果の更新が遅れています'})[state]);
-    put('detail', state === 'stale' ? '最終確認から2時間以上経過しています。' : data.detail);
-    put('time', new Date(checked).toLocaleString('ja-JP', {timeZone:'Asia/Tokyo'}));
-    put('frames', data.frames == null ? '—' : data.frames + ' 件 / ' + data.bytes + ' B');
-    put('types', data.types?.join(', ') || '—');
-  } catch {
-    document.getElementById('state').dataset.state = 'stale';
-    put('state', '監視結果を取得できません');
-    put('detail', '初回実行と公開処理が完了すると表示されます。');
-    for (const id of ['time','frames','types']) put(id, '—');
-  }
-}
-refresh();
-setInterval(refresh, 60000);
-</script>
+</body>
 </html>
