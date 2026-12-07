@@ -1,0 +1,69 @@
+name: RTK 48-hour Slack alerts
+on:
+  schedule:
+    - cron: '48 8 * * *' # 17:48 JST, GitHub can delay a scheduled run
+  workflow_dispatch:
+
+defaults:
+  run:
+    shell: bash
+
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: rtk-slack-48h
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Restore last successful check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id="$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/artifacts" -f name=rtk-slack-state --paginate --jq '.artifacts[] | select(.expired == false) | [.created_at, .workflow_run.id] | @tsv' | sort -r | awk 'NR==1 { print $2 }')"
+          if [ -n "$run_id" ]; then
+            gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name rtk-slack-state --dir rtk-state
+            test -s rtk-state/state.json
+          fi
+      - name: Load latest monitor measurement history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          artifact_id="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            --jq '.artifacts[] | select((.name | startswith("measurement-history-")) and (.expired | not)) | [.created_at, .id] | @tsv' \
+            | sort -k1,1r -k2,2nr | awk 'NR==1 { print $2 }')"
+          if [[ ! "$artifact_id" =~ ^[0-9]+$ ]]; then
+            echo "::error::No current monitor history artifact; verify the hourly monitor workflow."
+            exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip" > history.zip
+          unzip -p history.zip measurement-history.json > measurement-history.json
+          test -s measurement-history.json
+      - name: Evaluate 48-hour alert thresholds
+        id: evaluate
+        env:
+          RUN_EVENT: ${{ github.event_name }}
+          RTK_SLACK_WEBHOOK_URL: ${{ secrets.RTK_SLACK_WEBHOOK_URL }}
+        run: |
+          if [ "$RUN_EVENT" != "schedule" ] || [ -z "$RTK_SLACK_WEBHOOK_URL" ]; then
+            echo "Dry run only (manual run or no Slack webhook configured)."
+            python3 scripts/rtk_slack.py --history measurement-history.json --state rtk-state/state.json --dry-run
+          else
+            python3 scripts/rtk_slack.py --history measurement-history.json --state rtk-state/state.json
+            echo "save=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@v6
+        if: steps.evaluate.outputs.save == 'true'
+        with:
+          name: rtk-slack-state
+          path: rtk-state/state.json
+          retention-days: 30
+          if-no-files-found: error
+          overwrite: true
