@@ -2,7 +2,6 @@
 from collections import defaultdict
 from datetime import datetime
 from html import escape
-from math import cos, hypot, radians
 from statistics import median
 
 COLORS = ("#65e6be", "#78caff", "#f9cc75", "#c4a0ff", "#ff9db9", "#faaf76", "#aecbfa")
@@ -85,18 +84,4 @@ def history_charts(history, timezone):
     groups = [strength_groups(row) for row in history]
     names = sorted({name for group in groups for name in group})
     signals = {name: [group.get(name) for group in groups] for name in names}
-    positions = [row.get("position") for row in history]
-    reference = next((pos for pos in positions if pos), None)
-    position_plot = ""
-    if reference:
-        north_scale = 6371008.8 * radians(1) * 100
-        east_scale = north_scale * cos(radians(reference["lat"]))
-        horizontal = [hypot((pos["lat"] - reference["lat"]) * north_scale,
-                            (pos["lon"] - reference["lon"]) * east_scale)
-                      if pos else None for pos in positions]
-        vertical = [100 * (pos["ellipsoid_height_m"] - reference["ellipsoid_height_m"])
-                    if pos else None for pos in positions]
-        scale = max(1, max(abs(value) for value in horizontal + vertical if value is not None))
-        position_plot = line_chart(times, {"水平距離": horizontal, "高さの差": vertical},
-                                   "配信座標の変化（期間内の最初の有効座標が基準）", "cm", -scale, scale)
-    return line_chart(times, signals, "GNSS別の受信強度の推移", "dB-Hz", 0, 64) + position_plot
+    return line_chart(times, signals, "GNSS別の受信強度の推移", "dB-Hz", 0, 64)
